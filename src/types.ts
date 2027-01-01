@@ -49,7 +49,9 @@ export type ValidationResult =
  */
 export type ValidateOptions = {
   /**
-   * The date used as "today" when inferring the century of the encoded year.
+   * The date used as "today" when inferring the century of the encoded `YY`
+   * within a rolling 100-year window ending on this date (holders aged 100+
+   * are ambiguous with the current century because only two year digits exist).
    * Inject a fixed value for deterministic tests. Defaults to `new Date()`.
    */
   referenceDate?: Date;

@@ -4,25 +4,31 @@ import { parseDateOfBirth } from "./parse-date-of-birth.js";
 const ref = (iso: string) => new Date(`${iso}T12:00:00`);
 
 describe("parseDateOfBirth", () => {
-  describe("century inference (16-year eligibility rule)", () => {
+  describe("century inference (rolling 100-year window)", () => {
     const REF = ref("2026-05-21");
 
-    it("treats a candidate born on the cutoff date as eligible (current century)", () => {
-      // YY=10, born 2010-05-21, reference 2026-05-21 → exactly 16 → current century.
-      const dob = parseDateOfBirth("1005210001085", REF);
-      expect(dob).toEqual(new Date(2010, 4, 21));
+    it("keeps a candidate born on the reference date in the current century", () => {
+      // YY=26, born 2026-05-21, reference 2026-05-21 → age 0 → current century.
+      const dob = parseDateOfBirth("2605210000000", REF);
+      expect(dob).toEqual(new Date(2026, 4, 21));
     });
 
-    it("moves a candidate born one day after the cutoff to the previous century", () => {
-      // Born 2010-05-22 with ref 2026-05-21 → not yet 16 → previous century.
+    it("moves a candidate born one day after the reference date to the previous century", () => {
+      // Born 2026-05-22 with ref 2026-05-21 → in the future → previous century (1926).
+      const dob = parseDateOfBirth("2605220000000", REF);
+      expect(dob).toEqual(new Date(1926, 4, 22));
+    });
+
+    it("keeps a candidate born under 16 (modern Smart ID) in the current century", () => {
+      // Baby born 2025-01-01, ref 2026-05-21 → current century.
+      const dob = parseDateOfBirth("2501010000000", REF);
+      expect(dob).toEqual(new Date(2025, 0, 1));
+    });
+
+    it("keeps a candidate who was previously on the old 16-year boundary in the current century", () => {
+      // YY=10, MM=05, DD=22, ref 2026-05-21 → age 15 → current century (2010).
       const dob = parseDateOfBirth("1005220001083", REF);
-      expect(dob).toEqual(new Date(1910, 4, 22));
-    });
-
-    it("keeps a candidate born one day before the cutoff in the current century", () => {
-      // YY=10, MM=05, DD=20, ref 2026-05-21 → 16y 1d → eligible → current century.
-      const dob = parseDateOfBirth("1005200000000", REF);
-      expect(dob).toEqual(new Date(2010, 4, 20));
+      expect(dob).toEqual(new Date(2010, 4, 22));
     });
 
     it("infers the previous century for years that would otherwise be in the future", () => {
