@@ -59,7 +59,7 @@ type ValidationErrorCode =
   | "INVALID_DATE";
 
 type ValidateOptions = {
-  /** "Today" for the 16-year century-inference rule. Defaults to `new Date()`. */
+  /** "Today" for the rolling 100-year century-inference window. Defaults to `new Date()`. */
   referenceDate?: Date;
 };
 ```
@@ -79,7 +79,8 @@ The pipeline short-circuits on the first failure and reports the most fundamenta
 
 An SA ID is 13 digits encoded as `YYMMDDSSSSCAZ`:
 
-- **`YYMMDD`** — date of birth. The century is inferred from a 16-year-old eligibility rule: a year that would make the holder younger than 16 today is treated as belonging to the previous century.
+- **`YYMMDD`** — date of birth. The century is inferred using a rolling 100-year window ending on `referenceDate` (today by default): if the current-century date would be in the future, the previous century is used.
+  > **Century ambiguity limitation:** Because a South African ID only encodes two year digits (`YY`), it cannot distinguish someone aged 0–99 from someone aged 100+ (e.g., `250101` on `2026-05-21` resolves to `2025-01-01` rather than `1925-01-01`). This default supports modern Smart IDs issued from birth; callers that need to handle centenarians should disambiguate using external context.
 - **`SSSS`** — gender sequence. `0000–4999` is female, `5000–9999` is male.
 - **`C`** — citizenship. `0` for citizen, `1` for permanent resident.
 - **`A`** — historically a race indicator, now unused.
